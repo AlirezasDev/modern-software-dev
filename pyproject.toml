@@ -17,6 +17,7 @@ python-dotenv = ">=1.0.0"
 openai = ">=1.0.0"
 ollama = "^0.5.3"
 google-genai = ">=1.0.0"
+mcp = ">=1.9.0"
 
 [tool.poetry.group.dev.dependencies]
 pytest = ">=7.0.0"
