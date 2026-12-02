@@ -3,7 +3,7 @@ from sqlalchemy import asc, desc, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import ActionItem, Note
+from ..models import ActionItem, Note, Project
 from ..schemas import (
     ActionItemRead,
     ExtractedTaskRead,
@@ -28,11 +28,14 @@ ALLOWED_SORT_FIELDS = {
 def list_notes(
     db: Session = Depends(get_db),
     q: str | None = None,
+    project_id: int | None = None,
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=200),
     sort: str = Query("-created_at", description="Sort by field, prefix with - for desc"),
 ) -> list[NoteRead]:
     stmt = select(Note)
+    if project_id is not None:
+        stmt = stmt.where(Note.project_id == project_id)
     if q and q.strip():
         pattern = f"%{q.strip()}%"
         stmt = stmt.where((Note.title.ilike(pattern)) | (Note.content.ilike(pattern)))
@@ -49,7 +52,9 @@ def list_notes(
 
 @router.post("/", response_model=NoteRead, status_code=status.HTTP_201_CREATED)
 def create_note(payload: NoteCreate, db: Session = Depends(get_db)) -> NoteRead:
-    note = Note(title=payload.title, content=payload.content)
+    if payload.project_id is not None and not db.get(Project, payload.project_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    note = Note(title=payload.title, content=payload.content, project_id=payload.project_id)
     db.add(note)
     db.flush()
     db.refresh(note)

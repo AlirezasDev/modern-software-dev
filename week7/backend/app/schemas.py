@@ -3,9 +3,33 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
+class ProjectCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=120)
+    description: str = Field(default="", max_length=2000)
+
+    @field_validator("name")
+    @classmethod
+    def reject_blank_name(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("must not be empty or whitespace")
+        return cleaned
+
+
+class ProjectRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    description: str
+    created_at: datetime
+    updated_at: datetime
+
+
 class NoteCreate(BaseModel):
     title: str = Field(..., min_length=1, max_length=200)
     content: str = Field(..., min_length=1)
+    project_id: int | None = None
 
     @field_validator("title", "content")
     @classmethod
@@ -22,6 +46,7 @@ class NoteRead(BaseModel):
     id: int
     title: str
     content: str
+    project_id: int | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -29,6 +54,7 @@ class NoteRead(BaseModel):
 class NotePatch(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
     content: str | None = Field(default=None, min_length=1)
+    project_id: int | None = None
 
     @field_validator("title", "content")
     @classmethod
@@ -43,6 +69,7 @@ class NotePatch(BaseModel):
 
 class ActionItemCreate(BaseModel):
     description: str = Field(..., min_length=1)
+    project_id: int | None = None
 
     @field_validator("description")
     @classmethod
@@ -59,6 +86,7 @@ class ActionItemRead(BaseModel):
     id: int
     description: str
     completed: bool
+    project_id: int | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -66,6 +94,7 @@ class ActionItemRead(BaseModel):
 class ActionItemPatch(BaseModel):
     description: str | None = Field(default=None, min_length=1)
     completed: bool | None = None
+    project_id: int | None = None
 
     @field_validator("description")
     @classmethod
