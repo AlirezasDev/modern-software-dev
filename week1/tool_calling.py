@@ -4,7 +4,11 @@ import os
 from typing import Any, Dict, List, Optional, Tuple, Callable
 
 from dotenv import load_dotenv
-from ollama import chat
+
+try:
+    from week1.llm_client import chat
+except ImportError:
+    from llm_client import chat
 
 load_dotenv()
 
@@ -69,8 +73,15 @@ TOOL_REGISTRY: Dict[str, Callable[..., str]] = {
 # Prompt scaffolding
 # ==========================
 
-# TODO: Fill this in!
-YOUR_SYSTEM_PROMPT = ""
+YOUR_SYSTEM_PROMPT = """You are a tool-calling assistant. You have access to the following tool:
+
+Tool name: output_every_func_return_type
+Description: Inspects a Python file using AST parsing and returns a newline-delimited list of "name: return_type" for every top-level function defined in the file.
+Parameters:
+- file_path (string, optional): Path to the Python file to inspect. Pass an empty string "" or omit to inspect the current script file.
+
+When asked to call the tool, respond with ONLY a single valid JSON object matching this exact schema (no markdown fences, no commentary, no extra text):
+{"tool": "output_every_func_return_type", "args": {"file_path": ""}}"""
 
 
 def resolve_path(p: str) -> str:

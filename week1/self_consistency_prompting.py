@@ -2,14 +2,24 @@ import os
 import re
 from collections import Counter
 from dotenv import load_dotenv
-from ollama import chat
+
+try:
+    from week1.llm_client import chat
+except ImportError:
+    from llm_client import chat
 
 load_dotenv()
 
 NUM_RUNS_TIMES = 5
 
-# TODO: Fill this in! Try to get as close to 100% correctness across all runs as possible.
-YOUR_SYSTEM_PROMPT = ""
+YOUR_SYSTEM_PROMPT = """You are a meticulous math problem solver.
+Solve word problems step by step with complete accuracy:
+1. List all given quantities and their units.
+2. Convert every position or milestone into a coordinate measured from the starting point (0).
+3. Compute the requested difference or quantity explicitly.
+4. Double-check that all segments add up to the total distance/quantity.
+5. Conclude with the final answer on the very last line in the exact format:
+Answer: <number>"""
 
 USER_PROMPT = """
 Solve this problem, then give the final answer on the last line as "Answer: <number>".

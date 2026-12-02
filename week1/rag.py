@@ -2,7 +2,11 @@ import os
 import re
 from typing import List, Callable
 from dotenv import load_dotenv
-from ollama import chat
+
+try:
+    from week1.llm_client import chat
+except ImportError:
+    from llm_client import chat
 
 load_dotenv()
 
@@ -36,8 +40,13 @@ QUESTION = (
 )
 
 
-# TODO: Fill this in!
-YOUR_SYSTEM_PROMPT = ""
+YOUR_SYSTEM_PROMPT = """You are a senior Python engineer writing grounded, production-quality code.
+Follow these strict rules:
+1. Use ONLY the API details provided in the Context section (Base URL, endpoint path, authentication header, and JSON response schema). Never invent URLs, headers, or field names.
+2. Use the `requests` library (`requests.get`) to perform the HTTP request.
+3. Pass the exact documented authentication header and raise an exception for non-200 responses (e.g., `response.raise_for_status()`).
+4. Parse the JSON response and return ONLY the user's name as a `str`.
+5. Output ONLY a single fenced Python code block (```python ... ```) containing the necessary imports and the function implementation."""
 
 
 # For this simple example
@@ -52,11 +61,23 @@ REQUIRED_SNIPPETS = [
 
 
 def YOUR_CONTEXT_PROVIDER(corpus: List[str]) -> List[str]:
-    """TODO: Select and return the relevant subset of documents from CORPUS for this task.
+    """Select and return the relevant subset of documents from CORPUS using keyword overlap."""
+    query_tokens = {
+        tok
+        for tok in re.findall(r"[a-zA-Z0-9_]+", QUESTION.lower())
+        if len(tok) > 2
+    }
+    scored_docs = []
+    for doc in corpus:
+        if not doc or doc.startswith("[missing_file]") or doc.startswith("[load_error]"):
+            continue
+        doc_tokens = set(re.findall(r"[a-zA-Z0-9_]+", doc.lower()))
+        score = len(query_tokens & doc_tokens)
+        if score > 0:
+            scored_docs.append((score, doc))
 
-    For example, return [] to simulate missing context, or [corpus[0]] to include the API docs.
-    """
-    return []
+    scored_docs.sort(key=lambda item: item[0], reverse=True)
+    return [doc for _, doc in scored_docs]
 
 
 def make_user_prompt(question: str, context_docs: List[str]) -> str:

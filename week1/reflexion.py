@@ -2,7 +2,11 @@ import os
 import re
 from typing import Callable, List, Tuple
 from dotenv import load_dotenv
-from ollama import chat
+
+try:
+    from week1.llm_client import chat
+except ImportError:
+    from llm_client import chat
 
 load_dotenv()
 
@@ -14,8 +18,12 @@ the function is_valid_password(password: str) -> bool. No prose or comments.
 Keep the implementation minimal.
 """
 
-# TODO: Fill this in!
-YOUR_REFLEXION_PROMPT = ""
+YOUR_REFLEXION_PROMPT = """You are an expert Python engineer performing self-reflection to fix a failing implementation of `is_valid_password(password: str) -> bool`.
+
+Analyze the previous implementation and every failing test case carefully:
+1. Identify every validation constraint implied by the failing tests and diagnostics (such as minimum length >= 8, at least one lowercase letter, at least one uppercase letter, at least one digit, at least one special character from `!@#$%^&*()-_`, and no whitespace).
+2. Fix all logic bugs and edge cases so every valid and invalid password is classified accurately.
+3. Output ONLY a single fenced Python code block (```python ... ```) defining `is_valid_password(password: str) -> bool`. No prose, no explanation, and no extra text."""
 
 
 # Ground-truth test suite used to evaluate generated code
@@ -92,11 +100,18 @@ def generate_initial_function(system_prompt: str) -> str:
 
 
 def your_build_reflexion_context(prev_code: str, failures: List[str]) -> str:
-    """TODO: Build the user message for the reflexion step using prev_code and failures.
-
-    Return a string that will be sent as the user content alongside the reflexion system prompt.
-    """
-    return ""
+    """Build the user message for the reflexion step using prev_code and failures."""
+    formatted_failures = "\n".join(f"- {failure}" for failure in failures)
+    return (
+        "Your previous implementation of `is_valid_password` failed the test suite.\n\n"
+        f"Previous code:\n```python\n{prev_code}\n```\n\n"
+        f"Test failures and diagnostics:\n{formatted_failures}\n\n"
+        "Reflect on why each test failed and provide a corrected implementation of "
+        "`is_valid_password(password: str) -> bool` that satisfies all password rules "
+        "(length >= 8, at least one lowercase letter, at least one uppercase letter, "
+        "at least one digit, at least one special character from `!@#$%^&*()-_`, "
+        "and no whitespace)."
+    )
 
 
 def apply_reflexion(

@@ -1,14 +1,25 @@
 import os
 import re
 from dotenv import load_dotenv
-from ollama import chat
+
+try:
+    from week1.llm_client import chat
+except ImportError:
+    from llm_client import chat
 
 load_dotenv()
 
 NUM_RUNS_TIMES = 5
 
-# TODO: Fill this in!
-YOUR_SYSTEM_PROMPT = ""
+YOUR_SYSTEM_PROMPT = """You are a careful, rigorous mathematician.
+Solve every problem step by step using clear Chain-of-Thought reasoning before giving the final answer.
+
+For modular exponentiation problems a^b (mod m):
+1. Check whether gcd(a, m) = 1. If so, compute Euler's totient phi(m) (or Carmichael's lambda(m)) so you can reduce the exponent modulo phi(m): a^{phi(m)} ≡ 1 (mod m).
+2. Explicitly compute the remainder r = b mod phi(m) and double-check the division.
+3. Compute a^r (mod m) using binary exponentiation (repeated squaring), reducing modulo m after EVERY single multiplication so intermediate numbers stay small and error-free.
+4. Verify your final arithmetic step by step.
+5. On the very last line, output ONLY: Answer: <number>"""
 
 
 USER_PROMPT = """

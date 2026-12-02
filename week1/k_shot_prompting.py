@@ -1,13 +1,43 @@
 import os
 from dotenv import load_dotenv
-from ollama import chat
+
+try:
+    from week1.llm_client import chat
+except ImportError:
+    from llm_client import chat
 
 load_dotenv()
 
 NUM_RUNS_TIMES = 5
 
-# TODO: Fill this in!
-YOUR_SYSTEM_PROMPT = ""
+YOUR_SYSTEM_PROMPT = """You are a precise string-reversal assistant.
+Given a single word, reverse the exact order of its letters character by character.
+Follow these examples carefully:
+
+Input: cat
+Output: tac
+
+Input: python
+Output: nohtyp
+
+Input: protocol
+Output: locotorp
+
+Input: localhost
+Output: tsohlacol
+
+Input: endpoint
+Output: tniopdne
+
+Input: httpheader
+Output: redaehptth
+
+Input: statuscode
+Output: edocsutats
+
+Rules:
+- Reverse every letter strictly from last character to first character.
+- Output ONLY the reversed word. Do not include explanations, punctuation, quotes, or extra whitespace."""
 
 USER_PROMPT = """
 Reverse the order of letters in the following word. Only output the reversed word, no other text:
