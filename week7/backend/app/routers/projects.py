@@ -46,9 +46,9 @@ def delete_project(project_id: int, db: Session = Depends(get_db)) -> Response:
     # Clear references explicitly for SQLite setups where PRAGMA foreign_keys may be off
     for note in db.execute(select(Note).where(Note.project_id == project_id)).scalars().all():
         note.project_id = None
-    for item in db.execute(
-        select(ActionItem).where(ActionItem.project_id == project_id)
-    ).scalars().all():
+    for item in (
+        db.execute(select(ActionItem).where(ActionItem.project_id == project_id)).scalars().all()
+    ):
         item.project_id = None
     db.delete(project)
     db.flush()

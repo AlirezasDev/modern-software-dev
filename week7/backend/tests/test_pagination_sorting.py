@@ -1,7 +1,9 @@
 def test_notes_pagination_boundaries_and_sorting(client):
     titles = ["Charlie", "Alpha", "Echo", "Bravo", "Delta"]
     for t in titles:
-        assert client.post("/notes/", json={"title": t, "content": f"Body for {t}"}).status_code == 201
+        assert (
+            client.post("/notes/", json={"title": t, "content": f"Body for {t}"}).status_code == 201
+        )
 
     # Ascending title sort with pagination (page size 2)
     p1 = client.get("/notes/", params={"sort": "title", "skip": 0, "limit": 2}).json()
@@ -37,8 +39,12 @@ def test_action_items_pagination_sorting_and_filtering(client):
     client.put(f"/action-items/{created[3]['id']}/complete")
 
     # Sort all items ascending by description with skip/limit
-    page1 = client.get("/action-items/", params={"sort": "description", "skip": 0, "limit": 2}).json()
-    page2 = client.get("/action-items/", params={"sort": "description", "skip": 2, "limit": 2}).json()
+    page1 = client.get(
+        "/action-items/", params={"sort": "description", "skip": 0, "limit": 2}
+    ).json()
+    page2 = client.get(
+        "/action-items/", params={"sort": "description", "skip": 2, "limit": 2}
+    ).json()
     assert [i["description"] for i in page1] == ["Alpha task", "Beta task"]
     assert [i["description"] for i in page2] == ["Mid task", "Zeta task"]
 
