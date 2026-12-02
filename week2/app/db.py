@@ -1,29 +1,49 @@
+"""SQLite database access layer for notes and action items.
+
+Refactored in Exercise 3 for safe connection lifecycle management, foreign key
+enforcement, configurable database path, and explicit not-found signaling.
+"""
+
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Optional
 
+from .config import DEFAULT_DATA_DIR, DEFAULT_DB_PATH
 
 BASE_DIR = Path(__file__).resolve().parents[1]
-DATA_DIR = BASE_DIR / "data"
-DB_PATH = DATA_DIR / "app.db"
+DATA_DIR = DEFAULT_DATA_DIR
+DB_PATH = DEFAULT_DB_PATH
 
 
-def ensure_data_directory_exists() -> None:
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
+def ensure_data_directory_exists(db_path: Path | None = None) -> None:
+    target = db_path or DB_PATH
+    target.parent.mkdir(parents=True, exist_ok=True)
 
 
-def get_connection() -> sqlite3.Connection:
-    ensure_data_directory_exists()
-    connection = sqlite3.connect(DB_PATH)
+@contextmanager
+def get_connection(db_path: Path | None = None) -> Iterator[sqlite3.Connection]:
+    """Context manager yielding a SQLite connection and ensuring clean closure."""
+    target = db_path or DB_PATH
+    ensure_data_directory_exists(target)
+    connection = sqlite3.connect(target)
     connection.row_factory = sqlite3.Row
-    return connection
+    connection.execute("PRAGMA foreign_keys = ON")
+    try:
+        yield connection
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
 
 
-def init_db() -> None:
-    ensure_data_directory_exists()
-    with get_connection() as connection:
+def init_db(db_path: Path | None = None) -> None:
+    """Initialize database tables if they do not already exist."""
+    with get_connection(db_path) as connection:
         cursor = connection.cursor()
         cursor.execute(
             """
@@ -42,41 +62,45 @@ def init_db() -> None:
                 text TEXT NOT NULL,
                 done INTEGER DEFAULT 0,
                 created_at TEXT DEFAULT (datetime('now')),
-                FOREIGN KEY (note_id) REFERENCES notes(id)
+                FOREIGN KEY (note_id) REFERENCES notes(id) ON DELETE SET NULL
             );
             """
         )
-        connection.commit()
 
 
-def insert_note(content: str) -> int:
-    with get_connection() as connection:
+def insert_note(content: str, db_path: Path | None = None) -> int:
+    with get_connection(db_path) as connection:
         cursor = connection.cursor()
         cursor.execute("INSERT INTO notes (content) VALUES (?)", (content,))
-        connection.commit()
+        assert cursor.lastrowid is not None
         return int(cursor.lastrowid)
 
 
-def list_notes() -> list[sqlite3.Row]:
-    with get_connection() as connection:
+def list_notes(db_path: Path | None = None) -> list[sqlite3.Row]:
+    with get_connection(db_path) as connection:
         cursor = connection.cursor()
         cursor.execute("SELECT id, content, created_at FROM notes ORDER BY id DESC")
         return list(cursor.fetchall())
 
 
-def get_note(note_id: int) -> Optional[sqlite3.Row]:
-    with get_connection() as connection:
+def get_note(note_id: int, db_path: Path | None = None) -> sqlite3.Row | None:
+    with get_connection(db_path) as connection:
         cursor = connection.cursor()
         cursor.execute(
             "SELECT id, content, created_at FROM notes WHERE id = ?",
             (note_id,),
         )
-        row = cursor.fetchone()
-        return row
+        return cursor.fetchone()
 
 
-def insert_action_items(items: list[str], note_id: Optional[int] = None) -> list[int]:
-    with get_connection() as connection:
+def insert_action_items(
+    items: list[str],
+    note_id: int | None = None,
+    db_path: Path | None = None,
+) -> list[int]:
+    if not items:
+        return []
+    with get_connection(db_path) as connection:
         cursor = connection.cursor()
         ids: list[int] = []
         for item in items:
@@ -84,13 +108,16 @@ def insert_action_items(items: list[str], note_id: Optional[int] = None) -> list
                 "INSERT INTO action_items (note_id, text) VALUES (?, ?)",
                 (note_id, item),
             )
+            assert cursor.lastrowid is not None
             ids.append(int(cursor.lastrowid))
-        connection.commit()
         return ids
 
 
-def list_action_items(note_id: Optional[int] = None) -> list[sqlite3.Row]:
-    with get_connection() as connection:
+def list_action_items(
+    note_id: int | None = None,
+    db_path: Path | None = None,
+) -> list[sqlite3.Row]:
+    with get_connection(db_path) as connection:
         cursor = connection.cursor()
         if note_id is None:
             cursor.execute(
@@ -98,19 +125,23 @@ def list_action_items(note_id: Optional[int] = None) -> list[sqlite3.Row]:
             )
         else:
             cursor.execute(
-                "SELECT id, note_id, text, done, created_at FROM action_items WHERE note_id = ? ORDER BY id DESC",
+                "SELECT id, note_id, text, done, created_at "
+                "FROM action_items WHERE note_id = ? ORDER BY id DESC",
                 (note_id,),
             )
         return list(cursor.fetchall())
 
 
-def mark_action_item_done(action_item_id: int, done: bool) -> None:
-    with get_connection() as connection:
+def mark_action_item_done(
+    action_item_id: int,
+    done: bool,
+    db_path: Path | None = None,
+) -> bool:
+    """Update an action item's done flag. Returns True if a row was updated."""
+    with get_connection(db_path) as connection:
         cursor = connection.cursor()
         cursor.execute(
             "UPDATE action_items SET done = ? WHERE id = ?",
             (1 if done else 0, action_item_id),
         )
-        connection.commit()
-
-
+        return cursor.rowcount > 0
