@@ -14,3 +14,8 @@ def test_create_and_complete_action_item(client):
     assert r.status_code == 200
     items = r.json()
     assert len(items) == 1
+
+
+def test_action_item_validation_and_not_found(client):
+    assert client.post("/action-items/", json={"description": "   "}).status_code == 422
+    assert client.put("/action-items/99999/complete").status_code == 404

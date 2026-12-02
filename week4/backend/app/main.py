@@ -1,3 +1,5 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -9,24 +11,28 @@ from .models import Base
 from .routers import action_items as action_items_router
 from .routers import notes as notes_router
 
-app = FastAPI(title="Modern Software Dev Starter (Week 4)")
-
-# Ensure data dir exists
-Path("data").mkdir(parents=True, exist_ok=True)
-
-# Mount static frontend
-app.mount("/static", StaticFiles(directory="frontend"), name="static")
+WEEK4_DIR = Path(__file__).resolve().parents[2]
+DATA_DIR = WEEK4_DIR / "data"
+FRONTEND_DIR = WEEK4_DIR / "frontend"
 
 
-@app.on_event("startup")
-def startup_event() -> None:
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
     Base.metadata.create_all(bind=engine)
     apply_seed_if_needed()
+    yield
+
+
+app = FastAPI(title="Modern Software Dev Starter (Week 4)", lifespan=lifespan)
+
+# Mount static frontend
+app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
 
 
 @app.get("/")
 async def root() -> FileResponse:
-    return FileResponse("frontend/index.html")
+    return FileResponse(str(FRONTEND_DIR / "index.html"))
 
 
 # Routers
