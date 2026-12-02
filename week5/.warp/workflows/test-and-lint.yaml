@@ -1,0 +1,12 @@
+name: Week 5 Test, Lint, and Format Gate
+description: Runs pytest, ruff check, and black --check inside week5/ with optional pytest filter.
+command: |
+  cd week5 && PYTHONPATH=. pytest -v backend/tests {{pytest_args}} && ruff check backend && black --check backend
+tags:
+  - cs146s
+  - week5
+  - testing
+arguments:
+  - name: pytest_args
+    description: Optional pytest path or -k filter expression
+    default_value: ""

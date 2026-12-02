@@ -3,21 +3,37 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Modern Software Dev Starter</title>
+    <title>Modern Software Dev Starter (Week 5)</title>
     <link rel="stylesheet" href="/static/styles.css" />
   </head>
   <body>
     <main>
-      <h1>Modern Software Dev Starter</h1>
+      <h1>Modern Software Dev Starter (Week 5)</h1>
 
       <section>
         <h2>Notes</h2>
         <form id="note-form">
           <input id="note-title" placeholder="Title" required />
-          <input id="note-content" placeholder="Content" required />
+          <input id="note-content" placeholder="Content (supports #tags and - [ ] tasks)" required />
           <button type="submit">Add</button>
         </form>
+        <form id="note-search-form">
+          <input id="note-search-input" placeholder="Search notes..." />
+          <select id="note-sort">
+            <option value="created_desc">Newest first</option>
+            <option value="title_asc">Title A–Z</option>
+          </select>
+          <button type="submit">Search</button>
+          <button type="button" id="note-search-clear">Clear</button>
+        </form>
+        <div id="tag-filter-bar"></div>
+        <div id="notes-meta"></div>
         <ul id="notes"></ul>
+        <div id="notes-pagination">
+          <button type="button" id="notes-prev">Prev</button>
+          <span id="notes-page-label">Page 1</span>
+          <button type="button" id="notes-next">Next</button>
+        </div>
       </section>
 
       <section>
@@ -26,6 +42,12 @@
           <input id="action-desc" placeholder="Description" required />
           <button type="submit">Add</button>
         </form>
+        <div id="action-controls">
+          <button type="button" data-filter="all">All</button>
+          <button type="button" data-filter="false">Open</button>
+          <button type="button" data-filter="true">Completed</button>
+          <button type="button" id="bulk-complete-btn">Bulk Complete Selected</button>
+        </div>
         <ul id="actions"></ul>
       </section>
     </main>

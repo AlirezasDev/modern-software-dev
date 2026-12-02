@@ -1,0 +1,8 @@
+name: Week 5 OpenAPI Docs Sync
+description: Introspects FastAPI /openapi.json via TestClient (no running server required) to audit week5/docs/API.md.
+command: |
+  cd week5 && PYTHONPATH=. python -c "import json; from fastapi.testclient import TestClient; from backend.app.main import app; schema = TestClient(app).get('/openapi.json').json(); print(json.dumps({p: list(m.keys()) for p, m in schema['paths'].items()}, indent=2))"
+tags:
+  - cs146s
+  - week5
+  - docs
