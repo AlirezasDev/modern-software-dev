@@ -3,8 +3,16 @@ from sqlalchemy import asc, desc, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import Note
-from ..schemas import NoteCreate, NotePatch, NoteRead
+from ..models import ActionItem, Note
+from ..schemas import (
+    ActionItemRead,
+    ExtractedTaskRead,
+    NoteCreate,
+    NoteExtractResponse,
+    NotePatch,
+    NoteRead,
+)
+from ..services.extract import extract_structured_items
 
 router = APIRouter(prefix="/notes", tags=["notes"])
 
@@ -84,3 +92,41 @@ def delete_note(note_id: int, db: Session = Depends(get_db)) -> Response:
     db.delete(note)
     db.flush()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/{note_id}/extract", response_model=NoteExtractResponse)
+def extract_note_tasks(
+    note_id: int,
+    apply: bool = Query(default=False),
+    db: Session = Depends(get_db),
+) -> NoteExtractResponse:
+    note = db.get(Note, note_id)
+    if not note:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Note not found")
+
+    tasks = extract_structured_items(note.content)
+    created: list[ActionItem] = []
+    if apply:
+        for task in tasks:
+            item = ActionItem(description=task.text, completed=False)
+            db.add(item)
+            created.append(item)
+        db.flush()
+        for item in created:
+            db.refresh(item)
+
+    return NoteExtractResponse(
+        note_id=note.id,
+        applied=apply,
+        tasks=[
+            ExtractedTaskRead(
+                text=t.text,
+                priority=t.priority,
+                owner=t.owner,
+                due_date=t.due_date,
+                tags=t.tags,
+            )
+            for t in tasks
+        ],
+        created_items=[ActionItemRead.model_validate(i) for i in created],
+    )

@@ -76,3 +76,18 @@ class ActionItemPatch(BaseModel):
         if not cleaned:
             raise ValueError("must not be empty or whitespace")
         return cleaned
+
+
+class ExtractedTaskRead(BaseModel):
+    text: str
+    priority: str | None = None
+    owner: str | None = None
+    due_date: str | None = None
+    tags: list[str] = Field(default_factory=list)
+
+
+class NoteExtractResponse(BaseModel):
+    note_id: int
+    applied: bool
+    tasks: list[ExtractedTaskRead]
+    created_items: list[ActionItemRead] = Field(default_factory=list)
