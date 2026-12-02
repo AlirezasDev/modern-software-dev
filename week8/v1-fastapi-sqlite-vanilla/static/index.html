@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DevPulse v1 — FastAPI + SQLite</title>
+    <style>
+      body { font-family: system-ui, -apple-system, sans-serif; max-width: 820px; margin: 2rem auto; padding: 0 1rem; color: #111827; background: #f9fafb; }
+      header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 1.5rem; }
+      .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 1rem; margin-bottom: 1rem; }
+      form { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+      input, select, button { padding: 0.5rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px; font: inherit; }
+      button.primary { background: #111827; color: #fff; border-color: #111827; cursor: pointer; }
+      ul { list-style: none; padding: 0; margin: 0; }
+      li { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.75rem 0; border-bottom: 1px solid #f3f4f6; }
+      .badge { font-size: 0.75rem; padding: 0.15rem 0.5rem; border-radius: 999px; background: #e5e7eb; }
+      .done { text-decoration: line-through; color: #6b7280; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>DevPulse v1 <small style="color:#6b7280">FastAPI + SQLite</small></h1>
+      <div id="stats">Loading...</div>
+    </header>
+    <section class="card">
+      <form id="create-form">
+        <input id="title" placeholder="Task title..." required style="flex:2" />
+        <input id="notes" placeholder="Notes (optional)" style="flex:2" />
+        <select id="priority">
+          <option value="low">Low</option>
+          <option value="medium" selected>Medium</option>
+          <option value="high">High</option>
+        </select>
+        <button class="primary" type="submit">Add Task</button>
+      </form>
+    </section>
+    <section class="card">
+      <form id="filter-form">
+        <input id="search" placeholder="Search tasks..." style="flex:2" />
+        <select id="status-filter">
+          <option value="">All statuses</option>
+          <option value="open">Open</option>
+          <option value="done">Done</option>
+        </select>
+        <select id="priority-filter">
+          <option value="">All priorities</option>
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+        </select>
+        <button type="submit">Filter</button>
+      </form>
+    </section>
+    <section class="card"><ul id="task-list"></ul></section>
+    <script>
+      async function api(url, opts) {
+        const res = await fetch(url, opts);
+        if (!res.ok) throw new Error(await res.text());
+        return res.status === 204 ? null : res.json();
+      }
+      async function refresh() {
+        const stats = await api('/api/stats');
+        document.getElementById('stats').textContent = `${stats.total} total · ${stats.open} open · ${stats.done} done`;
+        const params = new URLSearchParams();
+        const q = document.getElementById('search').value.trim();
+        const st = document.getElementById('status-filter').value;
+        const pr = document.getElementById('priority-filter').value;
+        if (q) params.set('q', q);
+        if (st) params.set('status', st);
+        if (pr) params.set('priority', pr);
+        const tasks = await api('/api/tasks?' + params.toString());
+        const ul = document.getElementById('task-list');
+        ul.textContent = '';
+        for (const t of tasks) {
+          const li = document.createElement('li');
+          const left = document.createElement('div');
+          const title = document.createElement('strong');
+          title.textContent = t.title;
+          if (t.status === 'done') title.className = 'done';
+          left.appendChild(title);
+          const badge = document.createElement('span');
+          badge.className = 'badge';
+          badge.style.marginLeft = '0.5rem';
+          badge.textContent = t.priority;
+          left.appendChild(badge);
+          if (t.notes) {
+            const p = document.createElement('div');
+            p.style.fontSize = '0.85rem';
+            p.style.color = '#6b7280';
+            p.textContent = t.notes;
+            left.appendChild(p);
+          }
+          const actions = document.createElement('div');
+          const toggle = document.createElement('button');
+          toggle.textContent = t.status === 'done' ? 'Reopen' : 'Done';
+          toggle.onclick = async () => {
+            await api(`/api/tasks/${t.id}`, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ status: t.status === 'done' ? 'open' : 'done' }) });
+            refresh();
+          };
+          const del = document.createElement('button');
+          del.textContent = 'Delete';
+          del.style.marginLeft = '0.25rem';
+          del.onclick = async () => { await api(`/api/tasks/${t.id}`, { method: 'DELETE' }); refresh(); };
+          actions.append(toggle, del);
+          li.append(left, actions);
+          ul.appendChild(li);
+        }
+      }
+      document.getElementById('create-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        await api('/api/tasks', {
+          method: 'POST',
+          headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ title: document.getElementById('title').value, notes: document.getElementById('notes').value, priority: document.getElementById('priority').value })
+        });
+        e.target.reset();
+        refresh();
+      });
+      document.getElementById('filter-form').addEventListener('submit', (e) => { e.preventDefault(); refresh(); });
+      refresh();
+    </script>
+  </body>
+</html>

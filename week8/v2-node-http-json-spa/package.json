@@ -1,0 +1,10 @@
+{
+  "name": "devpulse-v2-node-spa",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "DevPulse v2 — Node.js ESM HTTP API + JSON File Persistence + SPA",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/server.test.mjs"
+  }
+}
