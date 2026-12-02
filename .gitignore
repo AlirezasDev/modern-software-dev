@@ -27,6 +27,8 @@ PIPFILE.lock
 
 # Environment variables
 .env
+.mcp.json
+*tokens.json
 .venv
 env/
 venv/

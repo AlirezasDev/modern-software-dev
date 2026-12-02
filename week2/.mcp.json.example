@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "github-issues-oauth": {
+      "command": ".venv/Scripts/python.exe",
+      "args": ["-m", "week2.server"],
+      "env": {
+        "GITHUB_OAUTH_CLIENT_ID": "your_github_oauth_app_client_id",
+        "GITHUB_OAUTH_CLIENT_SECRET": "your_github_oauth_app_client_secret",
+        "GITHUB_OAUTH_REDIRECT_URI": "http://127.0.0.1:8765/callback"
+      }
+    }
+  }
+}
